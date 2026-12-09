@@ -1,10 +1,81 @@
-# sehat
+<p align="center">
+  <img src="docs/banner.png" alt="sehat: cek kesehatan dan performa laptop Linux langsung dari terminal" width="100%">
+</p>
 
-Cek kesehatan dan performa laptop Linux dari terminal. `sehat` membuka tampilan interaktif (TUI) dengan 7 tab. Ada juga perintah CLI untuk laporan teks, JSON, tes beban CPU, tes disk, dan snapshot berkala.
+<p align="center">
+  <a href="https://github.com/ilhamdean/sehat/actions/workflows/ci.yml"><img src="https://github.com/ilhamdean/sehat/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black" alt="Linux">
+  <img src="https://img.shields.io/badge/TUI-Textual-5A4FCF" alt="Textual">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3ddc84" alt="MIT"></a>
+</p>
 
-Dibuat dan diuji di ASUS TUF Gaming F15 (i5-11400H, RTX 3050, SSD NVMe QLC) dengan Pop!_OS 24.04. Di laptop Linux lain tetap jalan: bagian yang alatnya tidak terpasang (asusctl, system76-power, nvidia-smi, Docker, dan sejenisnya) dilewati tanpa error.
+<p align="center"><b>Bahasa Indonesia</b> · <a href="README.en.md">English</a></p>
 
-![Tab Ringkasan](docs/screenshots/ringkasan.png)
+---
+
+Laptop terasa lambat, panas, atau baterainya cepat habis? Ketik `sehat`. Dalam satu layar kamu langsung lihat kondisi disk, SSD, baterai, CPU, RAM, daya, dan log sistem. Setiap masalah dijelaskan dengan bahasa biasa, lengkap dengan saran dan perintah untuk memperbaikinya.
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Demo: berpindah dari Ringkasan ke CPU & Suhu, Disk, Baterai & Daya, Bersih-bersih, Log, dan Riwayat" width="100%">
+</p>
+
+## Fitur
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🩺 Ringkasan satu layar
+8 kartu status berwarna dan daftar temuan yang diurutkan dari yang paling serius. Setiap temuan menyebutkan penyebab, saran, dan perintah perbaikannya.
+
+</td>
+<td width="50%" valign="top">
+
+### 🌡️ CPU & suhu, langsung
+Grafik suhu, kecepatan, daya, dan kipas yang diperbarui tiap detik. Tes beban 30 atau 60 detik menunjukkan apakah pendinginan menahan performa CPU.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 💾 Disk & SSD
+Ruang disk, jadwal TRIM, persen aus SSD, perkiraan umur SSD dari laju tulis harian, dan tes kecepatan ala CrystalDiskMark.
+
+</td>
+<td valign="top">
+
+### 🔋 Baterai & daya
+Kesehatan baterai dan trennya. Ganti profil daya, mode grafis, dan batas charge dengan satu klik.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🧹 Bersih-bersih yang aman
+Cache build, cache paket, folder `target/` Rust, dan image Docker. Hanya data yang bisa dibuat ulang yang dihapus. Data penting cukup ditampilkan.
+
+</td>
+<td valign="top">
+
+### 📈 Riwayat
+Hasil tes dan snapshot tersimpan di satu file JSONL, jadi setiap tes baru langsung dibandingkan dengan tes sebelumnya.
+
+</td>
+</tr>
+</table>
+
+## Mulai cepat
+
+```bash
+sudo apt install pipx smartmontools fio      # smartmontools dan fio opsional
+pipx install git+https://github.com/ilhamdean/sehat.git
+sehat
+```
+
+Butuh Python 3.11 ke atas dan Linux dengan systemd. Perintah `apt` di atas untuk Debian/Ubuntu/Pop!_OS; di distro lain pakai paket manajernya masing-masing.
 
 ## Daftar isi
 
@@ -16,6 +87,7 @@ Dibuat dan diuji di ASUS TUF Gaming F15 (i5-11400H, RTX 3050, SSD NVMe QLC) deng
 - [Bersih-bersih](#bersih-bersih)
 - [Riwayat](#riwayat)
 - [Aturan temuan](#aturan-temuan)
+- [Kompatibilitas](#kompatibilitas)
 - [Keamanan](#keamanan)
 - [Pengembangan](#pengembangan)
 
@@ -26,7 +98,7 @@ Dibuat dan diuji di ASUS TUF Gaming F15 (i5-11400H, RTX 3050, SSD NVMe QLC) deng
 | Disk | Ruang terpakai, jadwal TRIM, jumlah data ditulis sejak boot | `/sys/block`, `systemctl` (fstrim.timer) |
 | SSD | Persen aus, TB ditulis, cadangan blok, media error, mati tidak normal, perkiraan umur | `smartctl` (butuh sudo, hasil disimpan) |
 | Baterai | Kesehatan (kapasitas sekarang vs desain), batas charge, status | `/sys/class/power_supply` |
-| CPU | Suhu, kecepatan, daya paket, kipas, jumlah throttle | hwmon `coretemp` dan `asus`, RAPL, `thermal_throttle` |
+| CPU | Suhu, kecepatan, daya paket, kipas, jumlah throttle | hwmon, RAPL, `thermal_throttle` |
 | Daya | Profil daya, EPP, mode grafis, setelan asusd | `system76-power` atau `powerprofilesctl`, `/etc/asusd/asusd.ron` |
 | GPU | Apakah GPU NVIDIA tidur atau menyala, aplikasi yang memakainya | `runtime_status`. `nvidia-smi` hanya dipanggil kalau GPU sudah menyala, supaya tidak membangunkannya. |
 | RAM | RAM tersedia, swap, tekanan memori (PSI) | `/proc/meminfo`, `/proc/pressure` |
@@ -36,23 +108,23 @@ Dibuat dan diuji di ASUS TUF Gaming F15 (i5-11400H, RTX 3050, SSD NVMe QLC) deng
 
 ## Instalasi
 
-Butuh Python 3.11 ke atas, Linux dengan systemd, dan [pipx](https://pipx.pypa.io).
+Dengan [pipx](https://pipx.pypa.io), supaya `sehat` punya lingkungan Python sendiri:
 
 ```bash
-pipx install git+ssh://git@github.com/ilhamdean/sehat.git
+pipx install git+https://github.com/ilhamdean/sehat.git
 ```
 
 Kalau mau ikut mengubah kodenya, pasang dari clone dalam mode editable. Perubahan kode langsung berlaku tanpa pasang ulang:
 
 ```bash
-git clone git@github.com:ilhamdean/sehat.git
+git clone https://github.com/ilhamdean/sehat.git
 cd sehat
 pipx install --editable .
 ```
 
 Untuk memperbarui: `pipx reinstall sehat` (instalasi dari git) atau `git pull` (instalasi editable).
 
-Alat tambahan, semuanya opsional:
+Alat tambahan, semuanya opsional. Bagian yang alatnya tidak ada dilewati tanpa error.
 
 | Alat | Untuk |
 |---|---|
@@ -63,10 +135,6 @@ Alat tambahan, semuanya opsional:
 | `asusctl` / `asusd` | Batas charge, profil daya per kondisi colok/baterai (laptop ASUS) |
 | `system76-power` atau `powerprofilesctl` | Profil daya dan mode grafis |
 | `nvidia-smi` | Detail GPU NVIDIA |
-
-```bash
-sudo apt install pipx smartmontools fio
-```
 
 ## Pemakaian
 
@@ -86,18 +154,22 @@ sehat
 
 | Tab | Isi |
 |---|---|
-| 1 Ringkasan | 8 kartu status berwarna (hijau aman, kuning perlu perhatian, merah serius), lalu daftar temuan beserta saran dan perintah perbaikannya |
+| 1 Ringkasan | 8 kartu status berwarna (hijau aman, biru info, kuning perlu perhatian, merah serius), lalu daftar temuan beserta saran dan perintah perbaikannya |
 | 2 CPU & Suhu | Grafik suhu, kecepatan, daya, dan kipas yang diperbarui tiap detik. Tombol tes beban 30 atau 60 detik. |
 | 3 Disk & SSD | Ruang disk, TRIM, SMART. Tombol tes kecepatan disk, cek SMART, TRIM sekarang, dan TRIM harian. |
 | 4 Baterai & Daya | Ganti profil daya, mode grafis, dan batas charge (pilihan aktif berwarna hijau). Tombol perbaikan EPP asusd dan fsck `/boot/efi`. |
-| 5 Bersih-bersih | Daftar yang bisa dihapus beserta ukurannya, lalu bersihkan baris terpilih |
+| 5 Bersih-bersih | Daftar yang bisa dihapus beserta ukurannya. Pilih baris dengan tombol panah, lalu bersihkan. |
 | 6 Log | Crash WiFi, segfault, service gagal, dan riwayat boot |
 | 7 Riwayat | Semua snapshot, tes beban, tes disk, dan hasil SMART yang tersimpan |
 
 Data yang lambat diambil (log, Docker, update) dimuat di latar belakang, jadi tampilan langsung bisa dipakai.
 
 <details>
-<summary>Screenshot tab lain</summary>
+<summary><b>Screenshot setiap tab</b></summary>
+
+**Ringkasan**
+
+![Tab Ringkasan](docs/screenshots/ringkasan.png)
 
 **CPU & Suhu**
 
@@ -167,10 +239,12 @@ Tab 5 memindai cache dan hasil build:
 | Jenis | Contoh | Aksi |
 |---|---|---|
 | cache | Cache build Go, npm, pnpm store, pip, conda, thumbnail, tempat sampah | Dihapus dengan perintah resmi alatnya (`go clean -cache`, `pnpm store prune`, dan seterusnya) |
-| hasil build | Folder `target/` Rust ≥ 200 MB di `~/Dev` dan `~/Project` | Folder dihapus. Ditolak kalau ada proses yang sedang berjalan di proyek itu. |
+| hasil build | Folder `target/` Rust ≥ 200 MB | Folder dihapus. Ditolak kalau ada proses yang sedang berjalan di proyek itu. |
 | docker | Build cache, image tak terpakai | `docker builder prune -a -f`, `docker image prune -a -f` |
 | sudo | Log sistem (journal) | `journalctl --vacuum-size=200M` di terminal asli |
 | info saja | Volume Docker, container berhenti, model HuggingFace, browser Playwright, Flatpak, Steam, file besar di Downloads | Hanya ditampilkan, tidak pernah dihapus oleh tool ini |
+
+Folder `target/` dicari di `~/Dev`, `~/Project`, `~/Projects`, `~/projects`, `~/code`, `~/src`, `~/repos`, dan `~/workspace`. Untuk memakai folder lain, isi `SEHAT_DEV_ROOTS` dengan daftar folder yang dipisah titik dua, misalnya `SEHAT_DEV_ROOTS=~/kerja:~/oss sehat`.
 
 Setiap pembersihan minta konfirmasi dulu dan menampilkan perintah yang akan dijalankan.
 
@@ -189,7 +263,7 @@ Semua hasil disimpan di `~/.local/share/sehat/history.jsonl`, satu baris JSON pe
 | `disk` | Hasil tes kecepatan disk |
 | `smart` | Hasil cek SMART |
 
-Entri dengan field `source` adalah hasil ukur manual yang dipakai sebagai patokan awal. Riwayat dipakai untuk membandingkan tes baru dengan tes sebelumnya, melihat tren kesehatan baterai, dan menghitung perkiraan umur SSD. Tampilan interaktif menyimpan snapshot otomatis kalau snapshot terakhir sudah lebih dari 20 jam.
+Riwayat dipakai untuk membandingkan tes baru dengan tes sebelumnya, melihat tren kesehatan baterai, dan menghitung perkiraan umur SSD. Tampilan interaktif menyimpan snapshot otomatis kalau snapshot terakhir sudah lebih dari 20 jam. Entri dengan field `source` adalah hasil ukur manual yang dipakai sebagai patokan awal.
 
 Supaya snapshot tersimpan setiap hari walaupun `sehat` jarang dibuka, pasang timer systemd user:
 
@@ -240,9 +314,23 @@ Info lain yang dilaporkan: TRIM masih mingguan, SMART belum dicek atau sudah leb
 
 Perkiraan umur SSD dihitung dari persen aus terakhir, TB yang sudah ditulis, dan laju tulis sejak boot. Laju hanya dihitung kalau laptop sudah menyala lebih dari 2 jam, karena di awal boot angkanya belum stabil.
 
+## Kompatibilitas
+
+| Bagian | Status |
+|---|---|
+| Intel + NVIDIA, ASUS TUF Gaming F15, Pop!_OS 24.04 | ✅ Dipakai sehari-hari dan diuji |
+| Suhu CPU AMD (`k10temp`, `zenpower`) | 🟡 Didukung, belum diuji di hardware asli |
+| Kipas ThinkPad, Dell, HP, Mac (`thinkpad`, `dell_smm`, `hp`, `applesmc`) | 🟡 Didukung, belum diuji di hardware asli |
+| Jumlah throttle CPU | Intel saja (`thermal_throttle`) |
+| Daya CPU | Kalau RAPL tersedia (`/sys/class/powercap/intel-rapl:0`) |
+| SMART | SSD NVMe saja |
+| Crash WiFi per hari | Butuh service watchdog yang menulis ke journal dengan tag `mt7921-watchdog`. Tanpa itu, tab Log tetap menampilkan jumlah pesan `chip reset failed` dari log kernel (driver WiFi MediaTek mt7921). |
+
+Laptop lain? Silakan [buka issue](https://github.com/ilhamdean/sehat/issues/new/choose) dengan isi `/sys/class/hwmon/*/name`, supaya dukungannya bisa ditambah.
+
 ## Keamanan
 
-- Pengumpulan data hanya membaca. Tidak ada yang diubah sampai kamu menekan tombol dan mengonfirmasinya.
+- Pengumpulan data hanya membaca. Tidak ada yang diubah sampai kamu menekan tombol.
 - Tes beban, tes disk, ganti mode grafis, bersih-bersih, dan semua aksi sudo minta konfirmasi dulu dan menampilkan perintah yang akan dijalankan.
 - Ganti profil daya dan batas charge langsung berlaku tanpa konfirmasi, karena tinggal klik pilihan lain untuk mengembalikannya.
 - Aksi yang butuh root (cek SMART, TRIM, perbaikan EPP, fsck, vacuum journal) dijalankan di terminal asli lewat `sudo`. Password diketik langsung ke `sudo`, tidak pernah lewat tool ini.
@@ -252,6 +340,8 @@ Perkiraan umur SSD dihitung dari persen aus terakhir, TB yang sudah ditulis, dan
 ## Pengembangan
 
 ```bash
+git clone https://github.com/ilhamdean/sehat.git
+cd sehat
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest -q
@@ -270,4 +360,8 @@ Test tidak menyentuh hardware dan tidak butuh sudo. Tampilan interaktif dites he
 | `sehat/cli.py` | Perintah CLI |
 | `sehat/app.py` | Tampilan interaktif (Textual) |
 
-Aturan untuk agen AI yang mengubah kode ada di [AGENTS.md](AGENTS.md).
+Panduan kontribusi ada di [CONTRIBUTING.md](CONTRIBUTING.md), catatan perubahan di [CHANGELOG.md](CHANGELOG.md), dan aturan untuk agen AI di [AGENTS.md](AGENTS.md).
+
+## Lisensi
+
+[MIT](LICENSE) © 2026 Ilham Dean Abdillah

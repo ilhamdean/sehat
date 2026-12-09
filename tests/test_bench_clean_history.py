@@ -131,3 +131,19 @@ def test_compact_snapshot_prefers_median_temperature():
     from fixtures import snap
     assert history.compact_snapshot(snap(**{"cpu.temp_idle_c": 52.0}))["cpu_temp_c"] == 52.0
     assert history.compact_snapshot(snap())["cpu_temp_c"] == 56.0
+
+
+def test_dev_roots_from_env(monkeypatch, tmp_path):
+    monkeypatch.setenv("SEHAT_DEV_ROOTS", f"{tmp_path}/a:{tmp_path}/b")
+    assert clean.dev_roots() == [tmp_path / "a", tmp_path / "b"]
+    monkeypatch.delenv("SEHAT_DEV_ROOTS")
+    assert clean.HOME / "Dev" in clean.dev_roots()
+
+
+def test_scan_builds_dedupes_overlapping_roots(tmp_path, monkeypatch):
+    t = tmp_path / "ws/proj/target"
+    t.mkdir(parents=True)
+    (tmp_path / "ws/proj/Cargo.toml").write_text("")
+    monkeypatch.setattr(clean, "du_bytes", lambda p: 300 * 2**20)
+    items = clean.scan_builds([tmp_path, tmp_path / "ws"])
+    assert len(items) == 1

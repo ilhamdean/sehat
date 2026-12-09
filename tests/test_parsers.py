@@ -122,3 +122,37 @@ def test_human():
     assert human(512) == "512 B"
     assert human(3 * 2**30) == "3.0 GiB"
     assert human(None) == "?"
+
+
+def _hw(root, idx, name, **files):
+    d = root / f"hwmon{idx}"
+    d.mkdir()
+    (d / "name").write_text(name + "\n")
+    for k, v in files.items():
+        (d / k).write_text(f"{v}\n")
+
+
+def test_sensors_amd_and_generic_fan(tmp_path, monkeypatch):
+    from sehat import util
+    monkeypatch.setattr(util, "HWMON_ROOT", tmp_path)
+    _hw(tmp_path, 0, "amdgpu", fan1_input=1800, temp1_input=48000)  # GPU fan must be ignored
+    _hw(tmp_path, 1, "k10temp", temp1_input=61250)
+    _hw(tmp_path, 2, "thinkpad", fan1_input=3100)
+    s = collect.sensors()
+    assert s["temp_c"] == 61.25 and s["fan_cpu"] == 3100
+
+
+def test_sensors_intel_preferred_and_gpu_fan_skipped(tmp_path, monkeypatch):
+    from sehat import util
+    monkeypatch.setattr(util, "HWMON_ROOT", tmp_path)
+    _hw(tmp_path, 0, "nouveau", fan1_input=2000)
+    _hw(tmp_path, 1, "acpitz", temp1_input=40000)
+    _hw(tmp_path, 2, "coretemp", temp1_input=55000)
+    s = collect.sensors()
+    assert s["temp_c"] == 55.0 and s["fan_cpu"] is None
+
+
+def test_tilde():
+    from pathlib import Path
+    from sehat.util import tilde
+    assert tilde(f"{Path.home()}/miniconda3/bin/conda clean") == "~/miniconda3/bin/conda clean"

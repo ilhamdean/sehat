@@ -16,7 +16,15 @@ from pathlib import Path
 from .util import du_bytes, has, run
 
 HOME = Path.home()
-DEV_ROOTS = [HOME / "Dev", HOME / "Project"]
+DEFAULT_DEV_DIRS = ("Dev", "Project", "Projects", "projects", "code", "src", "repos", "workspace")
+
+
+def dev_roots() -> list[Path]:
+    """Where to look for Rust target/ dirs: $SEHAT_DEV_ROOTS (colon-separated) or common folders in ~."""
+    env = os.environ.get("SEHAT_DEV_ROOTS")
+    if env:
+        return [Path(p).expanduser() for p in env.split(":") if p]
+    return [HOME / d for d in DEFAULT_DEV_DIRS]
 SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", ".cache", "vendor", "dist"}
 
 
@@ -148,9 +156,13 @@ def _cargo_targets(root: Path, max_depth: int = 5) -> list[Path]:
 
 
 def scan_builds(roots: list[Path] | None = None) -> list[Item]:
-    items = []
-    for root in roots or DEV_ROOTS:
+    items, seen = [], set()
+    for root in roots or dev_roots():
         for t in _cargo_targets(root):
+            real = t.resolve()
+            if real in seen:  # overlapping roots or symlinks
+                continue
+            seen.add(real)
             size = du_bytes(t)
             if not size or size < 200 * 2**20:
                 continue

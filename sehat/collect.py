@@ -17,7 +17,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from .util import has, hwmon, parse_docker_size, read, read_int, run
+from .util import has, hwmon, hwmon_any, hwmon_with, parse_docker_size, read, read_int, run
 
 # ---------------------------------------------------------------- parsers
 
@@ -157,10 +157,22 @@ def parse_list_boots(text: str) -> list[dict]:
 # ------------------------------------------------------------- collectors
 
 
+CPU_TEMP_DRIVERS = ("coretemp", "k10temp", "zenpower")  # Intel, AMD, AMD (out-of-tree driver)
+FAN_DRIVERS = ("asus", "thinkpad", "dell_smm", "hp", "applesmc")
+
+
+def _cpu_hwmon() -> Path | None:
+    return hwmon_any(CPU_TEMP_DRIVERS)
+
+
+def _fan_hwmon() -> Path | None:
+    return hwmon_any(FAN_DRIVERS) or hwmon_with("fan1_input")
+
+
 def sensors() -> dict:
     """Cheap live readings, sampled every second by the monitor and stress test."""
-    ct = hwmon("coretemp")
-    asus = hwmon("asus")
+    ct = _cpu_hwmon()
+    asus = _fan_hwmon()
     freqs = [read_int(p) for p in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq")]
     freqs = [f for f in freqs if f]
     core_thr = [read_int(p) or 0 for p in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/thermal_throttle/core_throttle_count")]
@@ -232,7 +244,7 @@ def system() -> dict:
 
 
 def cpu() -> dict:
-    ct = hwmon("coretemp")
+    ct = _cpu_hwmon()
     s = sensors()
     return {
         **{k: s[k] for k in ("temp_c", "mhz", "fan_cpu", "fan_gpu", "pkg_throttle", "core_throttle")},

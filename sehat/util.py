@@ -55,12 +55,38 @@ def read_int(path: str | Path) -> int | None:
         return None
 
 
+HWMON_ROOT = Path("/sys/class/hwmon")
+GPU_HWMON = {"amdgpu", "nouveau", "radeon", "i915", "xe"}  # their fans/temps belong to the GPU, not the CPU
+
+
 def hwmon(name: str) -> Path | None:
     """Return the hwmon directory whose `name` file equals `name`."""
-    for d in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+    for d in sorted(HWMON_ROOT.glob("hwmon*")):
         if read(d / "name") == name:
             return d
     return None
+
+
+def hwmon_any(names: tuple[str, ...]) -> Path | None:
+    """First hwmon matching `names`, in the order given (priority, not sysfs order)."""
+    for n in names:
+        d = hwmon(n)
+        if d:
+            return d
+    return None
+
+
+def hwmon_with(file: str) -> Path | None:
+    """First non-GPU hwmon that has `file` (e.g. fan1_input)."""
+    for d in sorted(HWMON_ROOT.glob("hwmon*")):
+        if read(d / "name") not in GPU_HWMON and (d / file).exists():
+            return d
+    return None
+
+
+def tilde(text: str) -> str:
+    """Shorten the home directory to ~ for display."""
+    return text.replace(str(Path.home()), "~")
 
 
 def gib(n: float | None, digits: int = 1) -> str:

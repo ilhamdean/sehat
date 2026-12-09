@@ -62,6 +62,15 @@ def test_clean_tab_scan_and_confirm_cancel():
             await pilot.pause()
             table = app.query_one("#clean-table", DataTable)
             assert table.row_count == 2
+            assert app.focused is table
+            await pilot.press("down")
+            assert table.cursor_row == 1
+            await pilot.click("#clean-run")  # an info-only row never opens the dialog
+            await pilot.pause()
+            assert not isinstance(app.screen, ConfirmScreen)
+            table.focus()  # the click moved focus to the button
+            await pilot.press("up")
+            assert table.cursor_row == 0
             await pilot.click("#clean-run")
             await pilot.pause()
             assert isinstance(app.screen, ConfirmScreen)

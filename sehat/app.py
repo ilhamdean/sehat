@@ -29,7 +29,7 @@ from .collect import efi_device, parse_smartctl_json, watts
 from .insights import (EFI_FSCK_CMD, EPP_FIX_CMD, LEVEL_ICON, LEVEL_LABEL, LEVEL_STYLE, Finding, analyze,
                        worst)
 from .report import finding_text
-from .util import duration, has, human, run
+from .util import duration, has, human, run, tilde
 
 TRIM_DAILY_CMD = (
     "sudo mkdir -p /etc/systemd/system/fstrim.timer.d && "
@@ -80,7 +80,7 @@ class SehatApp(App):
     #sysline { padding: 0 1; color: $text-muted; }
     #cards { grid-size: 4; grid-gutter: 0 1; height: auto; margin: 1 0 0 0; }
     .card { border: round $success; padding: 0 1; height: 6; }
-    .card.lvl-info { border: round $accent; }
+    .card.lvl-info { border: round ansi_cyan; }
     .card.lvl-warn { border: round $warning; }
     .card.lvl-crit { border: round $error; }
     #findings { margin: 1 0; padding: 0 1; }
@@ -597,7 +597,10 @@ class SehatApp(App):
 
     @on(Button.Pressed, "#smart")
     def _smart(self) -> None:
-        dev = (self.snap.get("disk") or {}).get("smart_device") or "/dev/nvme0"
+        dev = (self.snap.get("disk") or {}).get("smart_device")
+        if not dev:
+            self.notify("Cek SMART baru mendukung SSD NVMe.", severity="warning")
+            return
         if not has("smartctl"):
             self.notify("smartctl belum terpasang: sudo apt install smartmontools", severity="error")
             return
@@ -691,8 +694,12 @@ class SehatApp(App):
     # -- cleanup
 
     def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
-        if event.pane.id == "clean" and not self.clean_items and "scan" not in self.busy:
-            self.scan_worker()
+        if event.pane.id == "clean":
+            if not self.clean_items and "scan" not in self.busy:
+                self.scan_worker()
+            self.query_one("#clean-table", DataTable).focus()  # arrow keys pick rows right away
+        elif event.pane.id == "history":
+            self.query_one("#history-table", DataTable).focus()
         if event.pane.id == "cpu":
             self.tick_live()
 
@@ -721,8 +728,8 @@ class SehatApp(App):
             self.clean_items[it.key] = it
             if it.actionable:
                 total += it.size or 0
-            act = ("sudo " if it.sudo else "") + (shlex.join(it.command) if it.command else
-                                                  "hapus folder" if it.delete_paths else "-")
+            act = tilde(("sudo " if it.sudo else "") + (shlex.join(it.command) if it.command else
+                                                        "hapus folder" if it.delete_paths else "-"))
             table.add_row(it.label, human(it.size), kinds.get(it.kind, it.kind), act, key=it.key)
         self.query_one("#clean-summary", Static).update(
             Text.assemble(("Bisa dibersihkan dengan aman: ", "bold"), (human(total), "bold green"),
@@ -739,7 +746,7 @@ class SehatApp(App):
             return
         txt = Text.assemble((it.label, "bold"), f" · {human(it.size)}\n", (it.note or "", "dim"))
         if it.paths:
-            txt.append("\n" + "\n".join(it.paths[:3]), style="dim")
+            txt.append("\n" + tilde("\n".join(it.paths[:3])), style="dim")
         note.update(txt)
 
     def _selected_item(self) -> clean.Item | None:
