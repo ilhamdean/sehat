@@ -9,27 +9,27 @@ from rich.text import Text
 
 from . import history
 from .insights import LEVEL_ICON, LEVEL_LABEL, LEVEL_STYLE, Finding, analyze
-from .util import duration, human
+from .util import num, val, duration, human
 
 
 def status_rows(snap: dict, smart: dict | None) -> list[tuple[str, str]]:
     s, c, p, g, m, b, d = (snap.get(k) or {} for k in ("system", "cpu", "power", "gpu", "memory", "battery", "disk"))
     root = d.get("root") or {}
     rows = [
-        ("Laptop", f"{s.get('model')} · BIOS {s.get('bios')}"),
-        ("Sistem", f"{s.get('os')} · kernel {s.get('kernel')} · nyala {duration(s.get('uptime_s'))}"),
-        ("CPU", f"{c.get('temp_c', 0):.0f}°C · {c.get('mhz', 0):.0f} MHz · kipas {c.get('fan_cpu')} rpm · "
-                f"governor {c.get('governor')} / EPP {c.get('epp')}"),
-        ("Daya", f"profil {p.get('profile')} · grafis {p.get('graphics')} · "
+        ("Laptop", f"{val(s.get('model'))} · BIOS {val(s.get('bios'))}"),
+        ("Sistem", f"{val(s.get('os'))} · kernel {val(s.get('kernel'))} · nyala {duration(s.get('uptime_s'))}"),
+        ("CPU", f"{num(c.get('temp_c'))}°C · {num(c.get('mhz'))} MHz · kipas {val(c.get('fan_cpu'))} rpm · "
+                f"governor {val(c.get('governor'))} / EPP {val(c.get('epp'))}"),
+        ("Daya", f"profil {val(p.get('profile'))} · grafis {val(p.get('graphics'))} · "
                  f"{'dicolok' if p.get('on_ac') else 'baterai'}"),
         ("GPU", f"{g.get('runtime_status', 'tidak ada')}"
                 + (f" · {g.get('power_w'):.0f} W · dipakai {', '.join(g.get('compute_apps') or []) or '-'}"
                    if g.get("power_w") is not None else "")),
         ("RAM", f"{human(m.get('available'))} tersedia dari {human(m.get('total'))}"),
-        ("Baterai", f"kesehatan {b.get('health_pct')}% · terisi {b.get('capacity_pct')}% · "
-                    f"batas {b.get('charge_limit')}% · {b.get('status')}"),
-        ("Disk", f"{root.get('pct')}% terpakai · sisa {human(root.get('free'))} · {d.get('model')} "
-                 f"{d.get('temp_c') or 0:.0f}°C · TRIM {(d.get('trim') or {}).get('schedule')}"),
+        ("Baterai", f"kesehatan {val(b.get('health_pct'))}% · terisi {val(b.get('capacity_pct'))}% · "
+                    f"batas {val(b.get('charge_limit'))}% · {val(b.get('status'))}" if b.get("present") else "tidak ada"),
+        ("Disk", f"{num(root.get('pct'))}% terpakai · sisa {human(root.get('free'))} · {val(d.get('model'))} "
+                 f"{num(d.get('temp_c'))}°C · TRIM {val((d.get('trim') or {}).get('schedule'))}"),
     ]
     if smart:
         sd = smart.get("data") or {}

@@ -29,7 +29,7 @@ from .collect import efi_device, parse_smartctl_json, watts
 from .insights import (EFI_FSCK_CMD, EPP_FIX_CMD, LEVEL_ICON, LEVEL_LABEL, LEVEL_STYLE, Finding, analyze,
                        worst)
 from .report import finding_text
-from .util import duration, has, human, run, tilde
+from .util import duration, has, human, num, run, tilde, val
 
 TRIM_DAILY_CMD = (
     "sudo mkdir -p /etc/systemd/system/fstrim.timer.d && "
@@ -258,9 +258,9 @@ class SehatApp(App):
         self._ticks = getattr(self, "_ticks", 0) + 1
         if self._ticks % 15 == 0 and not self.busy & {"stress", "disk"}:
             self.recompute()  # idle-temperature median and card values stay current
-        for key, val in (("temp", cur.get("temp_c")), ("mhz", cur.get("mhz")), ("w", w), ("fan", cur.get("fan_cpu"))):
-            if val is not None:
-                self.live[key].append(float(val))
+        for key, reading in (("temp", cur.get("temp_c")), ("mhz", cur.get("mhz")), ("w", w), ("fan", cur.get("fan_cpu"))):
+            if reading is not None:
+                self.live[key].append(float(reading))
         if self.query_one("#tabs", TabbedContent).active != "cpu":
             return
         for key, unit in (("temp", "°C"), ("mhz", " MHz"), ("w", " W"), ("fan", " rpm")):
@@ -274,7 +274,7 @@ class SehatApp(App):
         t = Text()
         t.append(f"Throttle sejak boot: paket {cur.get('pkg_throttle')} · core {cur.get('core_throttle')}   ",
                  style="dim")
-        t.append(f"governor {c.get('governor')} · EPP {c.get('epp')} · maks {c.get('max_mhz') or 0:.0f} MHz",
+        t.append(f"governor {val(c.get('governor'))} · EPP {val(c.get('epp'))} · maks {num(c.get('max_mhz'))} MHz",
                  style="dim")
         self.query_one("#cpu-now", Static).update(t)
 
@@ -296,20 +296,20 @@ class SehatApp(App):
         logs = self.logs or {}
         wifi7 = history.recent_wifi(logs) if logs else None
         bodies = {
-            "card-disk": f"{root.get('pct', 0):.0f}% terpakai\nsisa {human(root.get('free'))}\n"
-                         f"TRIM {(d.get('trim') or {}).get('schedule')}",
+            "card-disk": f"{num(root.get('pct'))}% terpakai\nsisa {human(root.get('free'))}\n"
+                         f"TRIM {val((d.get('trim') or {}).get('schedule'))}",
             "card-ssd": (f"aus {sd.get('percentage_used')}% · {sd.get('tb_written')} TB\n"
                          f"error {sd.get('media_errors')} · cek {smart['ts'][:10]}" if smart else
-                         "SMART belum dicek\n(tab 3, butuh sudo)") + f"\n{d.get('temp_c') or 0:.0f}°C",
-            "card-bat": f"kesehatan {b.get('health_pct')}%\nterisi {b.get('capacity_pct')}% · batas "
-                        f"{b.get('charge_limit')}%\n{b.get('status')}" if b.get("present") else "tidak ada",
-            "card-cpu": f"{c.get('temp_c') or 0:.0f}°C · {c.get('mhz') or 0:.0f} MHz\nkipas {c.get('fan_cpu')} rpm\n"
+                         "SMART belum dicek\n(tab 3, butuh sudo)") + f"\n{num(d.get('temp_c'))}°C",
+            "card-bat": f"kesehatan {val(b.get('health_pct'))}%\nterisi {val(b.get('capacity_pct'))}% · batas "
+                        f"{val(b.get('charge_limit'))}%\n{val(b.get('status'))}" if b.get("present") else "tidak ada",
+            "card-cpu": f"{num(c.get('temp_c'))}°C · {num(c.get('mhz'))} MHz\nkipas {val(c.get('fan_cpu'))} rpm\n"
                         f"beban {(s.get('load') or [0])[0]:.1f}",
             "card-ram": f"{human(m.get('available'))} bebas\ndari {human(m.get('total'))}\n"
                         f"swap {human((m.get('swap_total') or 0) - (m.get('swap_free') or 0))}",
-            "card-power": f"profil {p.get('profile')}\n{'dicolok' if p.get('on_ac') else 'pakai baterai'}\n"
-                          f"EPP {c.get('epp')}",
-            "card-gpu": f"mode {p.get('graphics')}\n{g.get('runtime_status') or '-'}"
+            "card-power": f"profil {val(p.get('profile'))}\n{'dicolok' if p.get('on_ac') else 'pakai baterai'}\n"
+                          f"EPP {val(c.get('epp'))}",
+            "card-gpu": f"mode {val(p.get('graphics'))}\n{g.get('runtime_status') or '-'}"
                         + (f" · {g.get('power_w'):.0f} W" if g.get("power_w") is not None else ""),
             "card-log": ("memuat…" if not logs else
                          f"WiFi crash 7h: {wifi7}\nsegfault: {(logs.get('kernel') or {}).get('segfault')}\n"
@@ -369,7 +369,7 @@ class SehatApp(App):
         pct = root.get("pct") or 0
         bar = "█" * int(pct / 4) + "░" * (25 - int(pct / 4))
         tbl.add_row("Root /", f"{bar} {pct:.0f}% · terpakai {human(root.get('used'))} · sisa {human(root.get('free'))}")
-        tbl.add_row("SSD", f"{d.get('model')} ({d.get('block')}) · {d.get('temp_c') or 0:.0f}°C")
+        tbl.add_row("SSD", f"{val(d.get('model'))} ({val(d.get('block'))}) · {num(d.get('temp_c'))}°C")
         up = s.get("uptime_s") or 0
         w = d.get("written_since_boot") or 0
         rate = f" ≈ {w / 1e9 / (up / 86400):.0f} GB/hari" if up > 7200 else " (laju dihitung setelah 2 jam nyala)"
@@ -502,8 +502,8 @@ class SehatApp(App):
 
         def sample(s):
             self.call_from_thread(self.query_one("#stress-result", Static).update,
-                                  Text(f"Berjalan… detik {s['t']:.0f}/{seconds} · {s['temp_c']:.0f}°C · "
-                                       f"{s['mhz']:.0f} MHz · {s['w'] or 0:.0f} W · kipas {s['fan']} rpm"))
+                                  Text(f"Berjalan… detik {s['t']:.0f}/{seconds} · {num(s['temp_c'])}°C · "
+                                       f"{num(s['mhz'])} MHz · {num(s['w'])} W · kipas {val(s['fan'])} rpm"))
 
         try:
             r = bench.cpu_stress(seconds, on_sample=sample,

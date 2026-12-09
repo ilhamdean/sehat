@@ -84,6 +84,15 @@ def hwmon_with(file: str) -> Path | None:
     return None
 
 
+def num(v, spec: str = ".0f") -> str:
+    """Format a reading for display; '?' when the machine does not report it."""
+    return "?" if v is None else format(v, spec)
+
+
+def val(v) -> str:
+    return "?" if v is None else str(v)
+
+
 def tilde(text: str) -> str:
     """Shorten the home directory to ~ for display."""
     return text.replace(str(Path.home()), "~")
